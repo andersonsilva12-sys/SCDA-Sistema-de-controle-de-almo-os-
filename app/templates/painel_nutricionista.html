@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Administração · Refeições do Campus{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div><p class="text-success text-uppercase small fw-bold mb-1">Administração</p><h1 class="h2 mb-0">Painel da nutricionista</h1></div>
+  <a class="btn btn-outline-success" href="{{ url_for('nutricionista.cadastros') }}">Gerenciar cadastros</a>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-secondary">Dia da operação</div><div class="h5 mb-0">{{ quadro.data.strftime('%d/%m/%Y') }}</div></div></div></div>
+  <div class="col-sm-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-secondary">Vagas imediatas</div><div class="h5 mb-0">{{ quadro.total_vagas }}</div></div></div></div>
+  <div class="col-sm-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-secondary">Alunos do dia</div><div class="h5 mb-0">{{ quadro.confirmados|length }}</div></div></div></div>
+  <div class="col-sm-6 col-lg-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-secondary">Cadastro de reserva</div><div class="h5 mb-0">{{ quadro.espera|length }}</div></div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <section class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+      <h2 class="h5">Vagas extras de hoje</h2>
+      <p class="small text-secondary">Configure antes das 10h00. Vagas imediatas = ausências de bolsistas + vagas extras.</p>
+      <form class="row g-2 align-items-end" method="post" action="{{ url_for('nutricionista.vagas') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col"><label class="form-label" for="vagas_extras">Quantidade</label><input class="form-control" type="number" min="0" name="vagas_extras" id="vagas_extras" value="{{ quadro.vagas_extras }}" required></div>
+        <div class="col-auto"><button class="btn btn-success" type="submit" {% if quadro.inscricoes_abertas or quadro.encerrada %}disabled{% endif %}>Salvar vagas</button></div>
+      </form>
+    </div></section>
+  </div>
+  <div class="col-lg-6">
+    <section class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+      <h2 class="h5">Horário simulado do sistema</h2>
+      <p class="small text-secondary">Sobrescreve o relógio para demonstrar os fluxos antes e depois das 10h00.</p>
+      <form class="row g-2 align-items-end" method="post" action="{{ url_for('nutricionista.simulador') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col"><label class="form-label" for="simulated_at">Data e hora</label><input class="form-control" type="datetime-local" id="simulated_at" name="simulated_at" value="{{ simulado.strftime('%Y-%m-%dT%H:%M') if simulado else '' }}"></div>
+        <div class="col-auto"><button class="btn btn-success" type="submit">Aplicar</button></div>
+        <div class="col-12"><button class="btn btn-sm btn-outline-secondary" type="submit" name="reset_simulador" value="1">Usar horário real</button></div>
+      </form>
+      <div class="small text-secondary mt-2">Agora: {{ agora_simulado.strftime('%d/%m/%Y %H:%M') }}</div>
+    </div></section>
+  </div>
+</div>
+
+<section class="card border-0 shadow-sm my-4"><div class="card-body p-4">
+  <h2 class="h5">Curadoria social</h2>
+  <p class="small text-secondary">Recuse uma vaga pré-aprovada e, se desejar, indique quem deve ser promovido da lista de espera.</p>
+  {% if quadro.confirmados and quadro.espera %}
+  <form class="row g-3 align-items-end" method="post" action="{{ url_for('nutricionista.curadoria') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-5"><label class="form-label">Recusar vaga confirmada</label><select class="form-select" name="recusar_id" required>{% for item in quadro.confirmados %}<option value="{{ item.aluno.id }}">{{ item.aluno.nome }} · {{ item.aluno.matricula }}</option>{% endfor %}</select></div>
+    <div class="col-md-5"><label class="form-label">Promover da reserva</label><select class="form-select" name="aprovar_id"><option value="">Próximo por ordem de chegada</option>{% for item in quadro.espera %}<option value="{{ item.aluno.id }}">{{ item.aluno.nome }}{% if item.aluno.vulnerabilidade %} · vulnerabilidade sinalizada{% endif %}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><button class="btn btn-success w-100" type="submit">Aplicar</button></div>
+  </form>
+  {% else %}<p class="text-secondary mb-0">A curadoria estará disponível quando houver uma vaga confirmada e estudantes na reserva.</p>{% endif %}
+</div></section>
+
+<section class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Estudantes e bloqueios</h2><a class="btn btn-sm btn-outline-success" href="{{ url_for('portaria.painel') }}">Abrir painel de portaria</a></div>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Estudante</th><th>Matrícula</th><th>Faltas atuais</th><th>Bloqueado até</th><th>Alterar liberação</th></tr></thead><tbody>
+  {% for aluno in estudantes %}<tr><td>{{ aluno.nome }}</td><td>{{ aluno.matricula }}</td><td>{{ aluno.faltas_injustificadas }} / 3</td>
+  <td>{{ aluno.bloqueado_ate.strftime('%d/%m/%Y') if aluno.bloqueado_ate else '—' }}</td>
+  <td><form class="d-flex gap-2" method="post" action="{{ url_for('nutricionista.editar_bloqueio') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="aluno_id" value="{{ aluno.id }}"><input class="form-control form-control-sm" type="date" name="bloqueado_ate" value="{{ aluno.bloqueado_ate.strftime('%Y-%m-%d') if aluno.bloqueado_ate else '' }}"><button class="btn btn-sm btn-outline-success" type="submit">Salvar</button></form></td></tr>
+  {% else %}<tr><td colspan="5" class="text-secondary">Nenhum estudante cadastrado.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div></section>
+
+<section class="card border-danger-subtle shadow-sm"><div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div><h2 class="h5 mb-1">Encerrar atendimento do dia</h2><p class="small text-secondary mb-0">Registra falta para cada vaga garantida sem presença e aplica bloqueio automático a cada três faltas.</p></div>
+  <form method="post" action="{{ url_for('nutricionista.encerrar_turno') }}" onsubmit="return confirm('Encerrar o atendimento de hoje? Esta ação não pode ser desfeita.');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger" type="submit" {% if quadro.encerrada %}disabled{% endif %}>{{ 'Turno encerrado' if quadro.encerrada else 'Fechar turno' }}</button></form>
+</div></section>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Meu almoço · Refeições do Campus{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <p class="text-success text-uppercase small fw-bold mb-1">Painel do estudante</p>
+    <h1 class="h2 mb-1">Olá, {{ usuario.nome.split(' ')[0] }}</h1>
+    <p class="text-secondary mb-0">{{ quadro.data.strftime('%d/%m/%Y') }} · Horário do sistema: {{ quadro.agora.strftime('%H:%M') }}</p>
+  </div>
+  <span class="badge rounded-pill text-bg-success px-3 py-2">{{ 'Bolsista · vaga fixa' if usuario.tipo == 'bolsista' else 'Não bolsista · inscrição diária' }}</span>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card h-100 border-0 shadow-sm"><div class="card-body">
+    <div class="text-secondary small">Faltas injustificadas</div><div class="display-6 fw-semibold">{{ usuario.faltas_injustificadas }}<span class="fs-6 text-secondary"> / 3</span></div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card h-100 border-0 shadow-sm"><div class="card-body">
+    <div class="text-secondary small">Vagas imediatas para não bolsistas</div><div class="display-6 fw-semibold">{{ quadro.total_vagas }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card h-100 border-0 shadow-sm"><div class="card-body">
+    <div class="text-secondary small">Inscrições</div><div class="fs-5 fw-semibold">{{ 'Abertas desde 10h00' if quadro.inscricoes_abertas else 'Abrem às 10h00' }}</div>
+  </div></div></div>
+</div>
+
+<section class="card border-0 shadow-sm">
+  <div class="card-body p-4">
+    <h2 class="h5">Sua situação de hoje</h2>
+    {% if quadro.encerrada %}
+      <div class="alert alert-secondary mb-0">O atendimento de hoje foi encerrado.</div>
+    {% elif usuario.tipo == 'bolsista' %}
+      {% if situacao.avisou_ausencia %}
+        <div class="alert alert-info mb-0">Seu aviso de ausência foi registrado e a vaga foi liberada.</div>
+      {% else %}
+        <p class="text-secondary">Sua vaga está garantida automaticamente. Se não for almoçar, avise antes das 10h00.</p>
+        <form method="post" action="{{ url_for('estudante.avisar_ausencia') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-outline-danger" type="submit" {% if quadro.inscricoes_abertas %}disabled{% endif %}>Avisar que não vou comparecer</button>
+        </form>
+      {% endif %}
+    {% elif situacao.inscricao %}
+      {% set status = situacao.inscricao.status %}
+      <div class="alert {{ 'alert-success' if status == 'confirmado' else 'alert-warning' if status == 'espera' else 'alert-secondary' }} mb-0">
+        {% if status == 'confirmado' %}Sua vaga está confirmada para hoje.
+        {% elif status == 'espera' %}Você está na lista de espera, na ordem de solicitação.
+        {% elif status == 'recusado' %}Sua solicitação foi recusada pela nutricionista.
+        {% else %}Você foi removido da vaga por não comparecimento.{% endif %}
+        {% if situacao.presente %}<strong> Presença registrada.</strong>{% endif %}
+      </div>
+    {% elif not quadro.inscricoes_abertas %}
+      <div class="alert alert-info mb-0">As inscrições para não bolsistas abrem às 10h00. A fila será organizada por ordem de chegada.</div>
+    {% else %}
+      <p class="text-secondary">Solicite sua vaga. Caso as vagas imediatas estejam ocupadas, sua inscrição entrará na lista de espera.</p>
+      <form method="post" action="{{ url_for('estudante.inscrever') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-success" type="submit">Solicitar almoço de hoje</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

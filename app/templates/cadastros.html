@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Cadastros · Refeições do Campus{% endblock %}
+{% block content %}
+<div class="mb-4"><p class="text-success text-uppercase small fw-bold mb-1">Administração</p><h1 class="h2">Cadastros base</h1><p class="text-secondary">Inclua estudantes, servidores e informações de triagem.</p></div>
+<div class="row g-4">
+  <div class="col-lg-5"><section class="card border-0 shadow-sm"><div class="card-body p-4">
+    <h2 class="h5 mb-3">Novo usuário</h2>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label" for="tipo">Perfil</label><select class="form-select mb-3" id="tipo" name="tipo" required><option value="">Selecione</option><option value="bolsista">Aluno bolsista</option><option value="nao_bolsista">Aluno não bolsista</option><option value="servidor">Funcionário / servidor</option></select>
+      <label class="form-label" for="nome">Nome completo</label><input class="form-control mb-3" id="nome" name="nome" required>
+      <label class="form-label" for="matricula">Matrícula</label><input class="form-control mb-3" id="matricula" name="matricula" required>
+      <label class="form-label" for="email">E-mail (opcional)</label><input class="form-control mb-3" type="email" id="email" name="email">
+      <label class="form-label" for="senha">Senha inicial (mínimo 12 caracteres)</label><input class="form-control mb-3" type="password" id="senha" name="senha" minlength="12" autocomplete="new-password" required>
+      <div id="vulnerabilityFields" class="border rounded p-3 mb-3 d-none">
+        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="vulnerabilidade" name="vulnerabilidade"><label class="form-check-label" for="vulnerabilidade">Sinalizar para triagem de vulnerabilidade social</label></div>
+        <label class="form-label" for="observacao_vulnerabilidade">Observação de triagem (restrita)</label><textarea class="form-control" id="observacao_vulnerabilidade" name="observacao_vulnerabilidade" rows="2"></textarea>
+      </div>
+      <div id="sectorField" class="mb-3 d-none"><label class="form-label" for="setor">Setor</label><input class="form-control" id="setor" name="setor" value="Portaria"></div>
+      <button class="btn btn-success w-100" type="submit">Cadastrar usuário</button>
+    </form>
+  </div></section></div>
+  <div class="col-lg-7"><section class="card border-0 shadow-sm"><div class="card-body p-4">
+    <h2 class="h5 mb-3">Pessoas cadastradas</h2><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Nome</th><th>Matrícula</th><th>Perfil</th><th>Informação</th></tr></thead><tbody>
+    {% for pessoa in usuarios %}<tr><td>{{ pessoa.nome }}</td><td>{{ pessoa.matricula }}</td><td>{{ pessoa.tipo|replace('_', ' ')|title }}</td><td>{% if pessoa.tipo == 'nao_bolsista' and pessoa.vulnerabilidade %}<span class="badge text-bg-info">Triagem social</span><div class="small text-secondary mt-1">{{ pessoa.observacao_vulnerabilidade or 'Sem observação.' }}</div>{% elif pessoa.tipo == 'servidor' %}{{ pessoa.setor or '—' }}{% else %}—{% endif %}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-secondary">Nenhum cadastro encontrado.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div></section></div>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const tipo = document.getElementById("tipo");
+  const vulnerabilidade = document.getElementById("vulnerabilityFields");
+  const setor = document.getElementById("sectorField");
+  function atualizarCampos() {
+    vulnerabilidade.classList.toggle("d-none", tipo.value !== "nao_bolsista");
+    setor.classList.toggle("d-none", tipo.value !== "servidor");
+  }
+  tipo.addEventListener("change", atualizarCampos);
+  atualizarCampos();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Acesso rápido · Refeições do Campus{% endblock %}
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75">
+  <div class="col-lg-5 col-md-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4 p-md-5">
+        <span class="badge text-bg-success mb-3">MVP · acesso de demonstração</span>
+        <h1 class="h3 mb-2">Acesse seu perfil</h1>
+        <p class="text-secondary mb-4">Escolha seu papel e informe a matrícula cadastrada.</p>
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="form-label" for="perfil">Perfil de acesso</label>
+          <select class="form-select mb-3" id="perfil" name="perfil" required>
+            <option value="">Selecione</option>
+            <option value="nutricionista">Nutricionista</option>
+            <option value="servidor">Funcionário de portaria</option>
+            <option value="bolsista">Aluno bolsista</option>
+            <option value="nao_bolsista">Aluno não bolsista</option>
+          </select>
+          <label class="form-label" for="matricula">Matrícula</label>
+          <input class="form-control mb-4" id="matricula" name="matricula" autocomplete="username" required>
+          <label class="form-label" for="senha">Senha</label>
+          <input class="form-control mb-4" id="senha" name="senha" type="password" autocomplete="current-password" required>
+          <button class="btn btn-success w-100" type="submit">Entrar no sistema</button>
+        </form>
+        <p class="small text-secondary mt-3 mb-0">Acesso de demonstração exige matrícula, perfil e senha. Para produção, integre a autenticação institucional.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

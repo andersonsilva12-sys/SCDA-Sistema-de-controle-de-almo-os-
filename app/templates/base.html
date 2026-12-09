@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Refeições do Campus{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-success">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="{{ url_for('auth.login') }}">🍽 Refeições do Campus</a>
+      {% if session.get('usuario_id') %}
+      <div class="d-flex align-items-center gap-3 text-white">
+        <span class="d-none d-md-inline">{{ session.get('nome') }} · {{ session.get('perfil')|replace('_', ' ')|title }}</span>
+        {% if session.get('perfil') == 'nutricionista' %}
+          <a class="btn btn-sm btn-outline-light" href="{{ url_for('nutricionista.painel') }}">Administração</a>
+          <a class="btn btn-sm btn-outline-light" href="{{ url_for('portaria.painel') }}">Portaria</a>
+        {% elif session.get('perfil') == 'servidor' %}
+          <a class="btn btn-sm btn-outline-light" href="{{ url_for('portaria.painel') }}">Portaria</a>
+        {% else %}
+          <a class="btn btn-sm btn-outline-light" href="{{ url_for('estudante.painel') }}">Meu painel</a>
+        {% endif %}
+        <form method="post" action="{{ url_for('auth.sair') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-light" type="submit">Sair</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </nav>
+  <main class="container py-4">
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% if mensagens %}
+        {% for categoria, mensagem in mensagens %}
+          <div class="alert alert-{{ categoria }} alert-dismissible fade show" role="alert">
+            {{ mensagem }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

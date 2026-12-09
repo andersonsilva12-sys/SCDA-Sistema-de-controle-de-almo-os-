@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Portaria · Refeições do Campus{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div><p class="text-success text-uppercase small fw-bold mb-1">Operação do refeitório</p><h1 class="h2 mb-1">Lista de presença</h1><p class="text-secondary mb-0">{{ quadro.data.strftime('%d/%m/%Y') }} · Vagas imediatas para não bolsistas: {{ quadro.total_vagas }}</p></div>
+  <input class="form-control search-box" id="studentSearch" type="search" placeholder="Buscar nome ou matrícula…" aria-label="Buscar estudante">
+</div>
+{% if quadro.encerrada %}<div class="alert alert-secondary">Turno encerrado. A lista está disponível somente para consulta.</div>{% endif %}
+<section class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+  <h2 class="h5">1 · Alunos fixos</h2><p class="small text-secondary">Bolsistas ativos que não avisaram ausência.</p>
+  <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Nome</th><th>Matrícula</th><th>Presença</th><th>Ação</th></tr></thead><tbody>
+  {% for aluno in quadro.fixos %}<tr data-searchable="{{ aluno.nome|lower }} {{ aluno.matricula|lower }}"><td>{{ aluno.nome }}</td><td>{{ aluno.matricula }}</td><td>{% if aluno.id|string in quadro.presencas %}<span class="badge text-bg-success">Presente</span>{% elif aluno.id|string in quadro.vagas_liberadas %}<span class="badge text-bg-warning">Não compareceu · vaga liberada</span>{% else %}<span class="badge text-bg-secondary">Pendente</span>{% endif %}</td><td>
+    {% if aluno.id|string not in quadro.presencas and aluno.id|string not in quadro.vagas_liberadas and not quadro.encerrada %}<div class="d-flex gap-2">
+      <form method="post" action="{{ url_for('portaria.presenca') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="aluno_id" value="{{ aluno.id }}"><button class="btn btn-sm btn-success" type="submit">Registrar presença</button></form>
+      {% if quadro.inscricoes_abertas %}<form method="post" action="{{ url_for('portaria.liberar_vaga') }}" onsubmit="return confirm('Confirmar não comparecimento e liberar esta vaga?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="aluno_id" value="{{ aluno.id }}"><button class="btn btn-sm btn-outline-warning" type="submit">Liberar vaga</button></form>{% endif %}
+    </div>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="text-secondary">Não há bolsistas ativos para hoje.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div></section>
+
+<section class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+  <h2 class="h5">2 · Alunos do dia</h2><p class="small text-secondary">Não bolsistas com vaga confirmada.</p>
+  <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Nome</th><th>Matrícula</th><th>Solicitado</th><th>Presença</th><th>Ação</th></tr></thead><tbody>
+  {% for item in quadro.confirmados + quadro.ausentes %}<tr data-searchable="{{ item.aluno.nome|lower }} {{ item.aluno.matricula|lower }}"><td>{{ item.aluno.nome }}{% if item.aluno.vulnerabilidade %}<span class="badge text-bg-info ms-2">Triagem social</span>{% endif %}</td><td>{{ item.aluno.matricula }}</td><td>{{ item.solicitado_em[11:16] }}</td><td>{% if item.presente %}<span class="badge text-bg-success">Presente</span>{% elif item.status == 'ausente' %}<span class="badge text-bg-warning">Não compareceu · vaga liberada</span>{% else %}<span class="badge text-bg-secondary">Pendente</span>{% endif %}</td><td>
+    {% if not item.presente and item.status != 'ausente' and not quadro.encerrada %}<div class="d-flex gap-2"><form method="post" action="{{ url_for('portaria.presenca') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="aluno_id" value="{{ item.aluno.id }}"><button class="btn btn-sm btn-success" type="submit">Registrar presença</button></form><form method="post" action="{{ url_for('portaria.liberar_vaga') }}" onsubmit="return confirm('Confirmar não comparecimento e liberar esta vaga?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="aluno_id" value="{{ item.aluno.id }}"><button class="btn btn-sm btn-outline-warning" type="submit">Liberar vaga</button></form></div>{% endif %}
+  </td></tr>{% else %}<tr><td colspan="5" class="text-secondary">Nenhum aluno confirmado para hoje.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div></section>
+
+<section class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+  <h2 class="h5">3 · Cadastro de reserva</h2><p class="small text-secondary">Ordem de solicitação; triagem social fica visível para a equipe autorizada.</p>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Posição</th><th>Nome</th><th>Matrícula</th><th>Solicitado</th><th></th></tr></thead><tbody>
+  {% for item in quadro.espera %}<tr data-searchable="{{ item.aluno.nome|lower }} {{ item.aluno.matricula|lower }}"><td>{{ loop.index }}</td><td>{{ item.aluno.nome }}{% if item.aluno.vulnerabilidade %}<span class="badge text-bg-info ms-2">Triagem social</span>{% endif %}</td><td>{{ item.aluno.matricula }}</td><td>{{ item.solicitado_em[11:16] }}</td><td><span class="badge text-bg-warning">Aguardando</span></td></tr>
+  {% else %}<tr><td colspan="5" class="text-secondary">A lista de espera está vazia.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div></section>
+{% endblock %}
